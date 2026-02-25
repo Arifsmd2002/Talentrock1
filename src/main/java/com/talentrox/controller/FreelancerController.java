@@ -51,12 +51,13 @@ public class FreelancerController {
         return "freelancer/browse-projects";
     }
 
-    @PostMapping("/project/{id}/bid")
-    public String placeBid(@PathVariable Long id, @ModelAttribute Bid bid,
+    @PostMapping("/project/{projectId}/bid")
+    public String placeBid(@PathVariable("projectId") Long projectId, @ModelAttribute Bid bid,
             @AuthenticationPrincipal UserDetails userDetails) {
         User freelancer = userService.findByEmail(userDetails.getUsername()).orElse(null);
-        Project project = projectService.findById(id);
+        Project project = projectService.findById(projectId);
 
+        bid.setId(null); // Ensure we're creating a new bid
         bid.setFreelancer(freelancer);
         bid.setProject(project);
         bidService.save(bid);
