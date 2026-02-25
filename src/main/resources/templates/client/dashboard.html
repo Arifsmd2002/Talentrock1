@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{layout :: header-css}"></head>
+
+<body>
+
+    <div th:replace="~{layout :: sidebar('dashboard')}"></div>
+
+    <div class="main-content">
+        <div th:replace="~{layout :: navbar}"></div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card bg-primary text-white p-3">
+                    <div class="card-body">
+                        <h6 class="text-uppercase opacity-75">Wallet Balance</h6>
+                        <h3 class="fw-bold mb-0" th:text="'$' + ${wallet.balance}">$0.00</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card bg-white p-3">
+                    <div class="card-body">
+                        <h6 class="text-uppercase text-muted">Projects Posted</h6>
+                        <h3 class="fw-bold mb-0" th:text="${projects.size()}">0</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">My Projects</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Title</th>
+                                <th>Budget</th>
+                                <th>Status</th>
+                                <th>Freelancer</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="project : ${projects}">
+                                <td th:text="${project.title}" class="fw-bold"></td>
+                                <td th:text="'$' + ${project.budget}"></td>
+                                <td>
+                                    <span class="badge"
+                                        th:classappend="${project.status.name() == 'PENDING' ? 'bg-warning' : (project.status.name() == 'ACTIVE' ? 'bg-success' : 'bg-secondary')}"
+                                        th:text="${project.status}"></span>
+                                </td>
+                                <td
+                                    th:text="${project.freelancer != null ? project.freelancer.fullName : 'Not Assigned'}">
+                                </td>
+                                <td>
+                                    <a th:if="${project.status.name() == 'PENDING'}"
+                                        th:href="@{'/client/project/' + ${project.id} + '/bids'}"
+                                        class="btn btn-sm btn-outline-primary">View Bids</a>
+                                    <a th:if="${project.status.name() == 'PENDING'}"
+                                        th:href="@{'/client/matching/' + ${project.id}}"
+                                        class="btn btn-sm btn-outline-info">Smart Match</a>
+
+                                    <form th:if="${project.status.name() == 'ACTIVE'}"
+                                        th:action="@{'/client/project/' + ${project.id} + '/release-payment'}"
+                                        method="post" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-success">Release Payment</button>
+                                    </form>
+                                    <a th:if="${project.status.name() == 'ACTIVE'}"
+                                        th:href="@{'/client/chat/' + ${project.id}}"
+                                        class="btn btn-sm btn-outline-secondary">Chat</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

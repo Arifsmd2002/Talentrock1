@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{layout :: header-css}"></head>
+
+<body>
+
+    <div th:replace="~{layout :: sidebar('dashboard')}"></div>
+
+    <div class="main-content">
+        <div th:replace="~{layout :: navbar}"></div>
+
+        <div class="card border-0 shadow-sm rounded-4 chat-wrapper mx-auto" style="max-width: 800px;">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                        style="width: 40px; height: 40px;">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-0" th:text="${project.title}">Project Chat</h6>
+                        <small class="text-muted">Direct Messages</small>
+                    </div>
+                </div>
+                <a th:href="${#authorization.expression('hasAuthority(''ROLE_CLIENT'')') ? '/client/dashboard' : '/freelancer/dashboard'}"
+                    class="btn btn-sm btn-light rounded-pill">
+                    <i class="fas fa-times"></i>
+                </a>
+            </div>
+            <div class="card-body chat-container p-4" id="chat-box"
+                style="height: 400px; overflow-y: auto; background: #fdfdfd;">
+                <!-- Messages will be loaded here via AJAX -->
+            </div>
+            <div class="card-footer bg-white border-top p-3">
+                <div class="input-group">
+                    <input type="text" id="message-input" class="form-control border-0 bg-light rounded-start-pill px-4"
+                        placeholder="Type your message here..." autocomplete="off">
+                    <button class="btn btn-primary rounded-end-pill px-4" id="send-btn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .message {
+            margin-bottom: 15px;
+            max-width: 75%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            position: relative;
+        }
+
+        .message-sent {
+            background: #0d6efd;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message-received {
+            background: #e9ecef;
+            color: #212529;
+            margin-right: auto;
+            border-bottom-left-radius: 2px;
+        }
+
+        .message-time {
+            font-size: 10px;
+            opacity: 0.7;
+            margin-top: 5px;
+            display: block;
+        }
+    </style>
+
+    <script th:inline="javascript">
+        const projectId = [[${ project.id }]];
+        const currentUserIdEmail = "[[${#authentication.name}]]";
+        let lastLoadedCount = 0;
+
+        function loadMessages() {
+            fetch(`/api/messages/project/${projectId}`)
+                .then(res => res.json())
+                .then(messages => {
+                    if (messages.length === lastLoadedCount) return;
+
+                    const chatBox = document.getElementById('chat-box');
+                    chatBox.innerHTML = '';
+                    messages.forEach(msg => {
+                        const isSentByMe = msg.sender.email === currentUserIdEmail;
+                        const msgDiv = document.createElement('div');
+                        msgDiv.className = `message ${isSentByMe ? 'message-sent' : 'message-received'}`;
+                        msgDiv.innerHTML = `
+                        <div class="message-content">${msg.content}</div>
+                        <span class="message-time">${new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    `;
+                        chatBox.appendChild(msgDiv);
+                    });
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                    lastLoadedCount = messages.length;
+                });
+        }
+
+        document.getElementById('send-btn').addEventListener('click', sendMessage);
+        document.getElementById('message-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            const content = input.value.trim();
+            if (!content) return;
+
+            const formData = new FormData();
+            formData.append('projectId', projectId);
+            formData.append('content', content);
+
+            fetch('/api/messages/send', {
+                method: 'POST',
+                body: formData,
+                // Spring Security CSRF would normally need headers here if enabled
+            }).then(res => {
+                if (res.ok) {
+                    input.value = '';
+                    loadMessages();
+                }
+            });
+        }
+
+        setInterval(loadMessages, 3000);
+        loadMessages();
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

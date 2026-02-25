@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="header-css">
+    <meta charset="UTF-8">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --sidebar-width: 250px;
+            --primary-color: #0d6efd;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            background: #fff;
+            border-right: 1px solid #dee2e6;
+            padding-top: 20px;
+        }
+
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 20px;
+        }
+
+        .nav-link {
+            padding: 12px 20px;
+            color: #495057;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #e7f1ff;
+            color: #0d6efd;
+            border-right: 4px solid #0d6efd;
+        }
+
+        .nav-link i {
+            margin-right: 10px;
+            width: 20px;
+        }
+
+        .stat-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .badge-notification {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div th:fragment="sidebar(activePage)">
+        <div class="sidebar">
+            <div class="px-4 mb-4">
+                <h4 class="fw-bold text-primary">🚀 TalentRox</h4>
+            </div>
+            <nav class="nav flex-column">
+                <!-- Client Links -->
+                <div sec:authorize="hasAuthority('ROLE_CLIENT')">
+                    <a class="nav-link" th:classappend="${activePage == 'dashboard' ? 'active' : ''}"
+                        href="/client/dashboard">
+                        <i class="fas fa-th-large"></i> Dashboard
+                    </a>
+                    <a class="nav-link" th:classappend="${activePage == 'post' ? 'active' : ''}"
+                        href="/client/post-project">
+                        <i class="fas fa-plus-circle"></i> Post Project
+                    </a>
+                    <a class="nav-link" th:classappend="${activePage == 'wallet' ? 'active' : ''}"
+                        href="/client/wallet">
+                        <i class="fas fa-wallet"></i> My Wallet
+                    </a>
+                </div>
+
+                <!-- Freelancer Links -->
+                <div sec:authorize="hasAuthority('ROLE_FREELANCER')">
+                    <a class="nav-link" th:classappend="${activePage == 'dashboard' ? 'active' : ''}"
+                        href="/freelancer/dashboard">
+                        <i class="fas fa-th-large"></i> Dashboard
+                    </a>
+                    <a class="nav-link" th:classappend="${activePage == 'browse' ? 'active' : ''}"
+                        href="/freelancer/browse-projects">
+                        <i class="fas fa-search"></i> Browse Projects
+                    </a>
+                    <a class="nav-link" th:classappend="${activePage == 'wallet' ? 'active' : ''}"
+                        href="/freelancer/wallet">
+                        <i class="fas fa-wallet"></i> My Wallet
+                    </a>
+                </div>
+
+                <!-- Admin Links -->
+                <div sec:authorize="hasAuthority('ROLE_ADMIN')">
+                    <a class="nav-link" th:classappend="${activePage == 'dashboard' ? 'active' : ''}"
+                        href="/admin/dashboard">
+                        <i class="fas fa-chart-line"></i> Admin Panel
+                    </a>
+                </div>
+
+                <a class="nav-link text-danger mt-5" href="/logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <div th:fragment="navbar">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white mb-4 shadow-sm py-3 px-4 rounded-3">
+            <div class="container-fluid">
+                <span class="navbar-text fw-bold" sec:authentication="name">User Email</span>
+                <div class="ms-auto d-flex align-items-center">
+                    <div class="position-relative me-3">
+                        <i class="fas fa-bell fs-5 text-muted"></i>
+                        <span class="badge rounded-pill bg-danger badge-notification" id="notif-count">0</span>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <script th:inline="javascript">
+            function updateNotifications() {
+                fetch('/api/messages/unread')
+                    .then(response => response.json())
+                    .then(count => {
+                        const badge = document.getElementById('notif-count');
+                        badge.innerText = count;
+                        badge.style.display = count > 0 ? 'block' : 'none';
+                    });
+            }
+            setInterval(updateNotifications, 5000);
+            updateNotifications();
+        </script>
+    </div>
+
+</body>
+
+</html>
